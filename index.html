@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>Clicker Game PRO</title>
+
+<style>
+html, body{
+  margin:0;
+  padding:0;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  font-family:Arial;
+  background:linear-gradient(135deg,#0f0f0f,#1a1a2e);
+  color:white;
+}
+
+body{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+}
+
+/* PANELS */
+.panel{
+  display:none;
+  width:100%;
+  height:100vh;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+}
+
+/* LOGIN */
+#login{display:flex;}
+
+/* BUTTONS */
+button{
+  padding:10px 16px;
+  margin:5px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+button:hover{transform:scale(1.05);}
+
+/* CLICK BUTTON */
+#clickBtn{
+  font-size:26px;
+  padding:25px 50px;
+  border-radius:20px;
+  background:linear-gradient(45deg,#00ff99,#00ccff);
+}
+
+/* SHOP */
+.shop{
+  background:rgba(255,255,255,0.05);
+  padding:10px;
+  margin:10px;
+  width:260px;
+  border-radius:12px;
+}
+
+/* FLOAT TEXT */
+.float{
+  position:absolute;
+  color:#00ffcc;
+  animation:up 0.7s forwards;
+  pointer-events:none;
+}
+
+@keyframes up{
+  from{opacity:1;transform:translateY(0);}
+  to{opacity:0;transform:translateY(-70px);}
+}
+
+/* MODAL LEADERBOARD */
+#leaderboardModal{
+  position:absolute;
+  top:0; left:0;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.8);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+
+#leaderboardBox{
+  background:#111;
+  padding:20px;
+  border-radius:15px;
+  width:300px;
+  max-height:70%;
+  overflow:auto;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="panel">
+  <h2>🎮 Clicker Game PRO</h2>
+  <input id="name" placeholder="Username">
+  <button onclick="start()">Start</button>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="panel">
+  <button onclick="show('game')">Play</button>
+  <button onclick="show('shop')">Shop</button>
+  <button onclick="openLeaderboard()">Leaderboard</button>
+
+  <div id="profile"></div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="panel">
+  <div>Score: <span id="score">0</span></div>
+  <div>Coins: <span id="coins">0</span></div>
+
+  <button id="clickBtn">CLICK!</button><br>
+  <button onclick="upgrade()">Upgrade (10)</button><br>
+  <button onclick="show('menu')">Menu</button>
+</div>
+
+<!-- SHOP -->
+<div id="shop" class="panel">
+<h2>🛒 Shop</h2>
+
+<div id="shopMoney">💰 Coins: 0</div>
+
+<div class="shop">
+  +1 Power (50 coins)
+  <button onclick="buyPower()">Buy</button>
+</div>
+
+<div class="shop">
+  Auto Click (100 coins)
+  <button onclick="buyAuto()">Buy</button>
+</div>
+
+<button onclick="show('menu')">Back</button>
+</div>
+
+<!-- LEADERBOARD MODAL -->
+<div id="leaderboardModal">
+  <div id="leaderboardBox">
+    <h3>🏆 Leaderboard</h3>
+    <div id="lbList"></div>
+    <button onclick="closeLeaderboard()">Close</button>
+  </div>
+</div>
+
+<script>
+
+/* ===== DATA ===== */
+let username="";
+let score=0;
+let coins=0;
+let click=1;
+let auto=0;
+
+/* ===== ELEMENTS ===== */
+const login=document.getElementById("login");
+const menu=document.getElementById("menu");
+const game=document.getElementById("game");
+const shop=document.getElementById("shop");
+
+/* ===== NAV ===== */
+function show(p){
+  login.style.display="none";
+  menu.style.display="none";
+  game.style.display="none";
+  shop.style.display="none";
+
+  document.getElementById(p).style.display="flex";
+}
+
+/* ===== START ===== */
+function start(){
+  username=document.getElementById("name").value.trim();
+
+  if(username===""){
+    alert("❌ Scrie username!");
+    return;
+  }
+
+  load();
+  show("menu");
+  update();
+}
+
+/* ===== CLICK ===== */
+document.getElementById("clickBtn").onclick=(e)=>{
+  score+=click;
+  coins+=click;
+
+  float(e.pageX,e.pageY,"+"+click);
+  update();
+};
+
+/* ===== FLOAT ===== */
+function float(x,y,t){
+  let d=document.createElement("div");
+  d.className="float";
+  d.innerText=t;
+  d.style.left=x+"px";
+  d.style.top=y+"px";
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(),700);
+}
+
+/* ===== UPGRADES ===== */
+function upgrade(){
+  if(coins>=10){
+    coins-=10;
+    click++;
+    update();
+  }
+}
+
+function buyPower(){
+  if(coins>=50){
+    coins-=50;
+    click++;
+    update();
+  }
+}
+
+function buyAuto(){
+  if(coins>=100){
+    coins-=100;
+    auto++;
+    update();
+  }
+}
+
+/* ===== AUTO ===== */
+setInterval(()=>{
+  score+=auto;
+  coins+=auto;
+  update();
+},1000);
+
+/* ===== SAVE ===== */
+function save(){
+  localStorage.setItem("clicker_"+username, JSON.stringify({
+    score, coins, click, auto
+  }));
+}
+
+/* ===== LOAD ===== */
+function load(){
+  let data=localStorage.getItem("clicker_"+username);
+
+  if(data){
+    let s=JSON.parse(data);
+    score=s.score;
+    coins=s.coins;
+    click=s.click;
+    auto=s.auto;
+  } else {
+    score=0;
+    coins=0;
+    click=1;
+    auto=0;
+  }
+}
+
+/* ===== UPDATE ===== */
+function update(){
+  document.getElementById("score").innerText=score;
+  document.getElementById("coins").innerText=coins;
+
+  document.getElementById("profile").innerText=
+    `👤 ${username} | ⚡ ${click} | 🤖 ${auto}`;
+
+  document.getElementById("shopMoney").innerText=
+    "💰 Coins: "+coins;
+
+  save();
+}
+
+/* ===== LEADERBOARD UI ===== */
+function openLeaderboard(){
+
+  let list=[];
+
+  for(let i=0;i<localStorage.length;i++){
+    let key=localStorage.key(i);
+
+    if(key.startsWith("clicker_")){
+      let name=key.replace("clicker_","");
+      let data=JSON.parse(localStorage.getItem(key));
+
+      list.push({name,score:data.score});
+    }
+  }
+
+  list.sort((a,b)=>b.score-a.score);
+
+  document.getElementById("lbList").innerHTML =
+    list.length
+      ? list.map((p,i)=>`<p>${i+1}. ${p.name} - ${p.score}</p>`).join("")
+      : "<p>No players yet</p>";
+
+  document.getElementById("leaderboardModal").style.display="flex";
+}
+
+function closeLeaderboard(){
+  document.getElementById("leaderboardModal").style.display="none";
+}
+</script>
+
+</body>
+</html>
